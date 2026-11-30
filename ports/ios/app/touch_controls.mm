@@ -5,6 +5,63 @@
 #import <QuartzCore/QuartzCore.h>
 #include "../input/TouchControls.h"
 
+static NSString *KISActionTitle(int button, BOOL gameplay) {
+    using namespace kisak::controller;
+    if (!gameplay) {
+        switch (button) {
+            case South: return @"Выбрать";
+            case East: case Options: return @"Назад";
+            case Menu: return @"Закрыть";
+            case L1: return @"Влево";
+            case R1: return @"Вправо";
+            default: break;
+        }
+    }
+    switch (button) {
+        case R2: return @"Огонь";
+        case L2: return @"Прицел";
+        case South: return @"Прыжок";
+        case East: return @"Присесть";
+        case West: return @"Перезарядка\n/ действие";
+        case North: return @"Смена\nоружия";
+        case L1: return @"Спец.\nграната";
+        case R1: return @"Граната";
+        case L3: return @"Бег /\nдыхание";
+        case R3: return @"Удар";
+        case Menu: return @"Пауза";
+        case Options: return @"Счёт";
+        default: return @"";
+    }
+}
+static NSString *KISActionSymbol(int button, BOOL gameplay) {
+    using namespace kisak::controller;
+    if (!gameplay) {
+        switch (button) {
+            case South: return @"checkmark";
+            case East: case Options: return @"arrow.uturn.backward";
+            case Menu: return @"xmark";
+            case L1: return @"chevron.left";
+            case R1: return @"chevron.right";
+            default: break;
+        }
+    }
+    switch (button) {
+        case R2: return @"flame.fill";
+        case L2: return @"scope";
+        case South: return @"arrow.up";
+        case East: return @"arrow.down";
+        case West: return @"arrow.clockwise";
+        case North: return @"arrow.left.arrow.right";
+        case L1: return @"cloud.fill";
+        case R1: return @"burst.fill";
+        case L3: return @"figure.run";
+        case R3: return @"bolt.fill";
+        case Menu: return @"pause.fill";
+        case Options: return @"list.number";
+        default: return nil;
+    }
+}
+
 @implementation KISTouchControls {
     kisak::touch::State _input;
     NSMutableArray<UIView *> *_shells;
@@ -25,14 +82,24 @@
         shell.layer.borderColor=[UIColor colorWithWhite:1 alpha:control.button<0?.38:.32].CGColor;
         shell.backgroundColor=[UIColor colorWithWhite:1 alpha:control.button<0?.10:.08];
         UILabel *label=[UILabel new];
-        label.text=[NSString stringWithUTF8String:control.label];
-        label.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
+        label.text=@"";
+        label.font=[UIFont systemFontOfSize:9 weight:UIFontWeightSemibold];
+        label.numberOfLines=2;
         label.textColor=[UIColor colorWithWhite:1 alpha:.92];
         label.textAlignment=NSTextAlignmentCenter;
         label.adjustsFontSizeToFitWidth=YES;
         label.minimumScaleFactor=.6;
         label.tag=100;
         [shell addSubview:label];
+        if (control.button>=0) {
+            UIImageView *icon=[UIImageView new];
+            icon.tag=110;
+            icon.contentMode=UIViewContentModeScaleAspectFit;
+            icon.tintColor=UIColor.whiteColor;
+            [shell addSubview:icon];
+            shell.isAccessibilityElement=YES;
+            shell.accessibilityTraits=UIAccessibilityTraitButton;
+        }
         if (control.button<0) {
             NSArray *symbols=@[@"chevron.up",@"chevron.down",@"chevron.left",@"chevron.right"];
             for (NSUInteger n=0;n<4;++n) {
@@ -60,7 +127,14 @@
         const auto frame=_input.Frame(i);UIView *shell=_shells[i];
         shell.frame=CGRectMake(frame.x,frame.y,frame.w,frame.h);
         shell.layer.cornerRadius=frame.w*.5f;
-        [shell viewWithTag:100].frame=CGRectInset(shell.bounds,5,5);
+        if (kisak::touch::controls[i].button>=0) {
+            const CGFloat side=shell.bounds.size.width;
+            const CGFloat iconSide=side*.35;
+            [shell viewWithTag:110].frame=CGRectMake((side-iconSide)/2,side*.13,iconSide,iconSide);
+            [shell viewWithTag:100].frame=CGRectMake(3,side*.51,side-6,side*.40);
+        } else {
+            [shell viewWithTag:100].frame=CGRectInset(shell.bounds,5,5);
+        }
         if (i==0) {
             const CGFloat c=frame.w*.5f,r=frame.w*.41f,size=MAX(frame.w*.15f,18);
             const CGPoint centers[]={{c,c-r},{c,c+r},{c-r,c},{c+r,c}};
@@ -82,6 +156,17 @@
     const double now=CACurrentMediaTime();
     for(size_t i=0;i<kisak::touch::count;++i) {
         UIView *shell=_shells[i];const auto &control=kisak::touch::controls[i];
+        if (control.button>=0) {
+            NSString *title=KISActionTitle(control.button,_context==1);
+            UILabel *label=(UILabel *)[shell viewWithTag:100];
+            // Context can change while the overlay stays visible (pause, scoreboard).
+            if (![label.text isEqualToString:title]) {
+                label.text=title;
+                UIImageView *icon=(UIImageView *)[shell viewWithTag:110];
+                icon.image=[UIImage systemImageNamed:KISActionSymbol(control.button,_context==1)];
+                shell.accessibilityLabel=[title stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
+            }
+        }
         shell.hidden=_context!=1 && !kisak::touch::MenuControl(i);
         const BOOL pressed=control.button>=0 && _input.Pressed(control.button,now);
         shell.backgroundColor=[UIColor colorWithWhite:1 alpha:pressed?.23:(i==0?.10:.08)];
