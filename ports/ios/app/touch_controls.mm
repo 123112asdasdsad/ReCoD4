@@ -22,7 +22,8 @@ static NSString *KISActionTitle(int button, BOOL gameplay) {
         case L2: return @"Прицел";
         case South: return @"Прыжок";
         case East: return @"Присесть";
-        case West: return @"Перезарядка\n/ действие";
+        case West: case TouchReload: return @"Перезарядка";
+        case TouchUse: return @"Взять /\nиспользовать";
         case North: return @"Смена\nоружия";
         case L1: return @"Спец.\nграната";
         case R1: return @"Граната";
@@ -50,7 +51,8 @@ static NSString *KISActionSymbol(int button, BOOL gameplay) {
         case L2: return @"scope";
         case South: return @"arrow.up";
         case East: return @"arrow.down";
-        case West: return @"arrow.clockwise";
+        case West: case TouchReload: return @"arrow.clockwise";
+        case TouchUse: return @"hand.tap.fill";
         case North: return @"arrow.left.arrow.right";
         case L1: return @"cloud.fill";
         case R1: return @"burst.fill";

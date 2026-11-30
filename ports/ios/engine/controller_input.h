@@ -4,7 +4,7 @@
 #include <cstdint>
 
 namespace kisak::controller {
-enum Button { South, East, West, North, L1, R1, L2, R2, L3, R3, Menu, Options, Up, Down, Left, Right, Count };
+enum Button { South, East, West, North, L1, R1, L2, R2, L3, R3, Menu, Options, Up, Down, Left, Right, TouchReload, TouchUse, Count };
 struct Snapshot {
     bool connected = false;
     bool touch = false;

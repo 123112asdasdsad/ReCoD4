@@ -69,7 +69,7 @@ const ButtonName kButtonNames[] = {
 char commandStorage[Count][64];
 const char *const defaultCommands[Count] = {
     "+gostand", "+stance", "+usereload", "weapnext", "+smoke", "+frag", "+speed_throw", "+attack",
-    "+breath_sprint", "+melee", nullptr, "+scores", "+actionslot 1", "+actionslot 2", "+actionslot 3", "+actionslot 4"
+    "+breath_sprint", "+melee", nullptr, "+scores", "+actionslot 1", "+actionslot 2", "+actionslot 3", "+actionslot 4", nullptr, nullptr
 };
 
 const char *commands[Count] = {};
@@ -162,7 +162,7 @@ void LoadLayout() {
             Com_Printf(CON_CHANNEL_SYSTEM, "Controller: %s -> %s\n", fallbackLabels[button], commands[button]);
 }
 const char *fallbackLabels[] = {
-    "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "LS", "RS", "START", "BACK", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right"
+    "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "LS", "RS", "START", "BACK", "D-Pad Up", "D-Pad Down", "D-Pad Left", "D-Pad Right", "Reload", "Use"
 };
 bool InMenu() {
     return clientUIActives[0].connectionState != CA_ACTIVE || (clientUIActives[0].keyCatchers & 0x13) != 0;
@@ -171,6 +171,11 @@ bool InMenu() {
 // stick, which drives the cursor) navigates, and the bumpers step through tabs/values. Enter acts
 // on whatever the cursor or the arrow keys focused, which is how the PC menus work.
 Route RouteFor(int button, bool menu) {
+    // Dedicated touch actions bypass the gamepad's combined +usereload binding.
+    if (button == TouchReload || button == TouchUse) {
+        if (menu || !current.touch) return {};
+        return {button == TouchReload ? "+reload" : "+activate", 0};
+    }
     if (button == Menu) return {nullptr, K_ESCAPE};
 #ifdef KISAK_MP
     // Opening the scoreboard activates a UI catcher. Select must keep its
@@ -500,6 +505,15 @@ void KisakApple_ControllerMove(usercmd_s *cmd, float seconds) {
 
 bool KisakApple_ControllerBinding(const char *command, char *label, unsigned capacity) {
     if (!current.connected || (!current.touch && gpadEnabled && !gpadEnabled->current.enabled) || !command || !label || !capacity) return false;
+    // These hints must point at the separate touch buttons, not the gamepad X glyph.
+    if (current.touch) {
+        if (!I_stricmp(command, "+reload")) {
+            std::snprintf(label, capacity, "[Reload]"); return true;
+        }
+        if (!I_stricmp(command, "+activate") || !I_stricmp(command, "+use") || !I_stricmp(command, "+usereload")) {
+            std::snprintf(label, capacity, "[Use]"); return true;
+        }
+    }
     int button = -1;
     for (int b = 0; b < Count; ++b) if (commands[b] && !I_stricmp(command, commands[b])) button = b;
     struct Alias { const char *command; const char *action; };

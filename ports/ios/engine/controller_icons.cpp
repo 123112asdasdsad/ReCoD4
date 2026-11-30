@@ -305,7 +305,7 @@ bool BuildIcon(int button)
 
 const Material *KisakApple_ControllerIconMaterial(int button)
 {
-    if (button < 0 || button >= Count)
+    if (button < 0 || button >= TouchReload)
         return nullptr;
     if (!BuildIcon(button))
         return nullptr;

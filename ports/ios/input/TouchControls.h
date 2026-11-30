@@ -16,9 +16,10 @@ inline constexpr Control controls[] = {
     {Options,"BACK",{.390f,.045f,.080f,.112f}}, {Menu,"START",{.495f,.045f,.085f,.112f}},
     {L1,"LB",{.660f,.050f,.085f,.112f}}, {R1,"RB",{.765f,.050f,.085f,.112f}},
     {L2,"LT",{.095f,.405f,.120f,.110f}}, {North,"Y",{.760f,.455f,.065f,.115f}},
-    {West,"X",{.700f,.585f,.065f,.115f}}, {East,"B",{.820f,.585f,.065f,.115f}},
+    {TouchReload,"Reload",{.700f,.585f,.065f,.115f}}, {East,"B",{.820f,.585f,.065f,.115f}},
     {South,"A",{.760f,.715f,.065f,.115f}}, {R2,"RT",{.860f,.405f,.120f,.110f}},
-    {L3,"LS",{.250f,.585f,.065f,.115f}}, {R3,"RS",{.895f,.715f,.065f,.115f}}
+    {L3,"LS",{.250f,.585f,.065f,.115f}}, {R3,"RS",{.895f,.715f,.065f,.115f}},
+    {TouchUse,"Use",{.615f,.585f,.065f,.115f}}
 };
 inline constexpr size_t count=std::size(controls);
 inline bool MenuControl(size_t i) {

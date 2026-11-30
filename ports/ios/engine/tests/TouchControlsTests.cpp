@@ -4,6 +4,22 @@
 using namespace kisak;
 int main() {
     touch::State s;s.SetBounds({40,0,850,400});s.SetContext(true,true);
+    // Reload and use must remain independent, including held use interactions.
+    const auto reload=s.Frame(7).Center(),use=s.Frame(touch::count-1).Center();
+    s.Down(10,reload,0);
+    auto split=s.Sample(0);
+    assert((split.buttons&(1u<<controller::TouchReload)) && !(split.buttons&(1u<<controller::TouchUse)));
+    assert(!(split.buttons&(1u<<controller::West)));
+    s.Down(11,use,0);
+    split=s.Sample(1);
+    assert((split.buttons&(1u<<controller::TouchReload)) && (split.buttons&(1u<<controller::TouchUse)));
+    s.Up(10);split=s.Sample(1.2);
+    assert(!(split.buttons&(1u<<controller::TouchReload)) && (split.buttons&(1u<<controller::TouchUse)));
+    s.CancelTouch(11);assert(s.Sample(1.3).buttons==0);
+    s.Down(11,use,1.4);s.SetContext(true,false);
+    assert(s.Sample(1.5).buttons==0);
+    s.Down(11,use,1.6);assert(!(s.Sample(1.6).buttons&(1u<<controller::TouchUse)));
+    s.SetContext(true,true);
     for(size_t i=1;i<touch::count;++i) {
         s.Cancel();auto p=s.Frame(i).Center();s.Down(1,p,1);auto a=s.Sample(1);
         assert(a.connected && a.touch && (a.buttons&(1u<<touch::controls[i].button)));

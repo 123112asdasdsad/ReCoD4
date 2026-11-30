@@ -11,6 +11,10 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: Check touch input separation
+        run: |
+          clang++ -std=c++17 ports/ios/engine/tests/TouchControlsTests.cpp -o /tmp/touch-controls-tests
+          /tmp/touch-controls-tests
       - name: Configure iOS
         run: bash tools/configure-ios.sh
       - name: Build device app
