@@ -348,11 +348,35 @@ static void *KISEngineThreadMain(void *argument)
         return;
 
     NSString *root = [self documentsPath];
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSError *folderError = nil;
+    if (!root || ![files createDirectoryAtPath:root withIntermediateDirectories:YES
+                                   attributes:nil error:&folderError])
+    {
+        _status.text = [NSString stringWithFormat:@"Could not prepare the game-files folder.\n\n%@\n\nReopen the app to retry.",
+                        folderError.localizedDescription ?: @"Documents folder is unavailable."];
+        return;
+    }
+    // Keep Documents nonempty so Files can expose the app before game data is copied.
+    // Do not create main/ or zone/: empty folders must not pass hasGameData:.
+    NSString *guidePath = [root stringByAppendingPathComponent:@"COPY_GAME_FILES_HERE.txt"];
+    if (![files fileExistsAtPath:guidePath])
+    {
+        NSString *guide = @"Copy localization.txt and the complete main and zone folders from your PC Call of Duty 4 installation into this folder.\n"
+                          @"Do not put them inside another Documents or Call of Duty 4 folder. Then reopen COD4iOS.\n\n"
+                          @"Скопируйте сюда localization.txt и папки main и zone целиком из установленной Call of Duty 4 на ПК.\n"
+                          @"Не создавайте дополнительную вложенную папку. После копирования откройте COD4iOS заново.\n";
+        NSError *guideError = nil;
+        if (![guide writeToFile:guidePath atomically:YES encoding:NSUTF8StringEncoding error:&guideError])
+            NSLog(@"KisakCOD: cannot write game-files guide: %@", guideError);
+    }
     if (![self hasGameData:root])
     {
-        _status.text = @"Game files not found.\n\nConnect the iPhone to your Mac, open it in Finder, choose Files → COD4iOS, "
-                       @"and copy in the contents of your Call of Duty 4 folder: localization.txt, main and zone. "
-                       @"Then reopen the app.";
+        NSString *appName = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleDisplayName"]
+                         ?: [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleName"] ?: @"COD4iOS";
+        _status.text = [NSString stringWithFormat:@"Папка для файлов игры готова.\n\nФайлы → Обзор → На iPhone / iPad → %@\n\n"
+                        @"Скопируйте туда localization.txt и папки main и zone целиком из Call of Duty 4 на ПК. "
+                        @"Создавать папку вручную не нужно. Затем откройте приложение заново.", appName];
         return;
     }
 

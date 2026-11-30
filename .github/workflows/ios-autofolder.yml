@@ -1,0 +1,30 @@
+name: Build COD4iOS IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [autofolder-r5]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure iOS
+        run: bash tools/configure-ios.sh
+      - name: Build device app
+        run: >-
+          xcodebuild -project build/ios/xcode-engine/KisakCOD.xcodeproj
+          -target KisakCOD-Combined -configuration Release -sdk iphoneos
+          -jobs 3 CODE_SIGNING_ALLOWED=NO build
+      - name: Package unsigned IPA
+        run: >-
+          python3 tools/package-public-playtest.py
+          --app build/ios/xcode-engine/ports/ios/Release-iphoneos/KisakCOD.app
+          --source-root "$PWD" --output release/public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: COD4iOS-autofolder-unsigned
+          path: release/public/*.ipa
+          if-no-files-found: error
